@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 export function Modal({ isOpen, onClose, title, children, size = 'md' }) {
   useEffect(() => {
@@ -7,6 +8,14 @@ export function Modal({ isOpen, onClose, title, children, size = 'md' }) {
     else document.body.style.overflow = '';
     return () => { document.body.style.overflow = ''; };
   }, [isOpen]);
+
+  // ESC to close
+  useEffect(() => {
+    if (!isOpen) return;
+    const handler = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -17,28 +26,36 @@ export function Modal({ isOpen, onClose, title, children, size = 'md' }) {
     xl: 'max-w-4xl',
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+  // Portal renders directly into document.body
+  // This bypasses overflow-hidden / transform on parent layout elements
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/60 backdrop-blur-[2px] animate-fade-in"
         onClick={onClose}
       />
-      {/* Modal */}
-      <div className={`relative w-full ${sizes[size]} bg-dark-700 border border-dark-400 rounded-2xl shadow-2xl animate-slide-up`}>
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-dark-400">
+      {/* Modal box */}
+      <div
+        className={`relative z-10 w-full ${sizes[size]} max-h-[85vh] bg-dark-700 border border-dark-400 rounded-2xl shadow-notion-lg modal-notion flex flex-col`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header — always visible */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-dark-400 flex-shrink-0">
           <h3 className="section-title">{title}</h3>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-dark-500 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-dark-500 transition-all duration-150 active:scale-90"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
-        {/* Body */}
-        <div className="px-6 py-5">{children}</div>
+        {/* Body — scrollable when content is tall */}
+        <div className="px-6 py-5 overflow-y-auto flex-1">
+          {children}
+        </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

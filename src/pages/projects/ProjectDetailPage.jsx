@@ -1,6 +1,7 @@
 import {
     DndContext,
     DragOverlay,
+    MeasuringStrategy,
     MouseSensor,
     TouchSensor,
     closestCorners,
@@ -17,6 +18,7 @@ import {
     Calendar,
     Edit,
     Filter,
+    History,
     Kanban,
     LayoutList,
     MessageSquare,
@@ -30,6 +32,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import CommentsSection from '../../components/comments/CommentsSection';
+import ActivityLogTab from '../../components/projects/ActivityLogTab';
 import MembersPanel from '../../components/projects/MembersPanel';
 import ProjectFormModal from '../../components/projects/ProjectFormModal';
 import TaskCard from '../../components/tasks/TaskCard';
@@ -46,6 +49,7 @@ const SECTION_TABS = [
   { id: 'tasks',    label: 'Công việc',  icon: null },
   { id: 'members',  label: 'Thành viên', icon: Users },
   { id: 'comments', label: 'Bình luận',  icon: MessageSquare },
+  { id: 'logs',     label: 'Nhật ký',    icon: History },
 ];
 
 const TASK_VIEW_TABS = [
@@ -81,9 +85,9 @@ function DroppableColumn({ statusKey, children }) {
   return (
     <div
       ref={setNodeRef}
-      className={`flex flex-col rounded-xl border transition-all min-h-[220px] ${
+      className={`flex flex-col rounded-xl border transition-all duration-250 ease-notion min-h-[220px] ${
         isOver
-          ? 'border-primary-400 bg-primary-900/15 shadow-lg shadow-primary-900/20'
+          ? 'border-primary-400 bg-primary-900/15 shadow-lg shadow-primary-900/20 scale-[1.01]'
           : 'bg-dark-800 border-dark-400'
       }`}
     >
@@ -93,19 +97,20 @@ function DroppableColumn({ statusKey, children }) {
 }
 
 // ─── Table Row ────────────────────────────────────────────────────────────────
-function TaskTableRow({ task, onRefresh, isOwner, onClickTask }) {
+function TaskTableRow({ task, onRefresh, isOwner, onClickTask, index = 0 }) {
   const priorCfg = PRIORITY_CONFIG[task.Priority] || PRIORITY_CONFIG.Medium;
   const statusDot = TABLE_STATUS_DOT[task.Status] || 'bg-slate-400';
   const statusLabel = TABLE_STATUS_LABEL[task.Status] || task.Status;
+  const staggerClass = index < 8 ? `stagger-${index + 1}` : '';
 
   return (
     <tr
       onClick={() => onClickTask(task)}
-      className="border-b border-dark-500/50 hover:bg-dark-700/50 cursor-pointer transition-colors group"
+      className={`border-b border-dark-500/50 hover:bg-dark-700/50 cursor-pointer transition-all duration-200 ease-notion group animate-fade-in ${staggerClass}`}
     >
       {/* Task name */}
       <td className="py-2.5 px-3">
-        <span className="text-sm text-white group-hover:text-primary-300 transition-colors">{task.TaskName}</span>
+        <span className="text-sm text-white group-hover:text-primary-300 transition-colors duration-150">{task.TaskName}</span>
       </td>
       {/* Status */}
       <td className="py-2.5 px-3">
@@ -165,6 +170,25 @@ export default function ProjectDetailPage() {
       activationConstraint: { delay: 250, tolerance: 5 },
     })
   );
+
+  // Custom modifier: snap DragOverlay center to cursor
+  // Fixes offset caused by CSS transform on PageTransition ancestor
+  const snapCenterToCursor = ({ activatorEvent, draggingNodeRect, transform }) => {
+    if (draggingNodeRect && activatorEvent) {
+      const activatorCoordinates = {
+        x: activatorEvent.clientX,
+        y: activatorEvent.clientY,
+      };
+      const offsetX = activatorCoordinates.x - (draggingNodeRect.left + draggingNodeRect.width / 2);
+      const offsetY = activatorCoordinates.y - (draggingNodeRect.top + draggingNodeRect.height / 2);
+      return {
+        ...transform,
+        x: transform.x + offsetX,
+        y: transform.y + offsetY,
+      };
+    }
+    return transform;
+  };
 
   const fetchProject = async () => {
     try {
@@ -246,7 +270,7 @@ export default function ProjectDetailPage() {
   // ─── Renders ──────────────────────────────────────────────────────────────
   if (loading) return <LoadingPage />;
   if (!project) return (
-    <div className="text-center py-20 text-slate-400">
+    <div className="text-center py-20 text-slate-400 animate-fade-in">
       <p>Không tìm thấy dự án.</p>
       <Link to="/projects" className="text-primary-400 hover:underline mt-2 inline-block">← Quay lại</Link>
     </div>
@@ -262,16 +286,16 @@ export default function ProjectDetailPage() {
   );
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-6">
       {/* ── Breadcrumb ─────────────────────────────── */}
-      <Link to="/projects" className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-primary-300 transition-colors">
+      <Link to="/projects" className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-primary-300 transition-colors duration-150 animate-fade-in">
         <ArrowLeft className="w-4 h-4" /> Dự án
       </Link>
 
       {/* ── Project header — Notion style ──────────── */}
-      <div>
+      <div className="animate-fade-in-up stagger-1">
         <div className="flex items-start gap-4 mb-2">
-          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary-600 to-cyan-600 flex items-center justify-center text-lg font-bold text-white flex-shrink-0">
+          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary-600 to-cyan-600 flex items-center justify-center text-lg font-bold text-white flex-shrink-0 transition-transform duration-200 hover:scale-110">
             ✅
           </div>
           <div className="flex-1">
@@ -300,13 +324,13 @@ export default function ProjectDetailPage() {
       </div>
 
       {/* ── Section tabs (Công việc / Thành viên / Bình luận) ── */}
-      <div className="border-b border-dark-400">
+      <div className="border-b border-dark-400 animate-fade-in stagger-2">
         <div className="flex gap-1">
           {SECTION_TABS.map(({ id: tid, label, icon: Icon }) => (
             <button
               key={tid}
               onClick={() => setTab(tid)}
-              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-all duration-200
+              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-all duration-200 ease-notion relative
                 ${tab === tid
                   ? 'border-primary-400 text-primary-300'
                   : 'border-transparent text-slate-400 hover:text-white hover:border-slate-600'
@@ -322,7 +346,7 @@ export default function ProjectDetailPage() {
 
       {/* ─────────────────── TASKS TAB ─────────────────── */}
       {tab === 'tasks' && (
-        <div>
+        <div className="animate-fade-in">
           {/* Notion-style task view tabs + New button */}
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-1 bg-dark-800 p-1 rounded-xl border border-dark-400">
@@ -330,7 +354,7 @@ export default function ProjectDetailPage() {
                 <button
                   key={vid}
                   onClick={() => setTaskView(vid)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ease-notion ${
                     taskView === vid
                       ? 'bg-dark-600 text-white shadow-sm border border-dark-400'
                       : 'text-slate-400 hover:text-white'
@@ -344,7 +368,7 @@ export default function ProjectDetailPage() {
             {isOwner && (
               <button
                 onClick={() => setShowCreateTask(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-600 hover:bg-primary-500 text-white text-xs font-medium rounded-lg transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-600 hover:bg-primary-500 text-white text-xs font-medium rounded-lg transition-all duration-200 active:scale-95"
               >
                 <Plus className="w-3.5 h-3.5" /> New
               </button>
@@ -353,7 +377,7 @@ export default function ProjectDetailPage() {
 
           {/* ── View: All Tasks (Table) ── */}
           {taskView === 'all' && (
-            <div className="bg-dark-800 border border-dark-400 rounded-xl overflow-hidden">
+            <div className="bg-dark-800 border border-dark-400 rounded-xl overflow-hidden animate-fade-in-up">
               <table className="w-full text-left">
                 <thead>
                   <tr className="border-b border-dark-400">
@@ -381,13 +405,14 @@ export default function ProjectDetailPage() {
                       <td colSpan={6} className="py-10 text-center text-slate-500 text-sm">Chưa có task nào</td>
                     </tr>
                   ) : (
-                    tasks.map(t => (
+                    tasks.map((t, index) => (
                       <TaskTableRow
                         key={t.TaskID}
                         task={t}
                         onRefresh={fetchProject}
                         isOwner={isOwner}
                         onClickTask={setSelectedTaskDetail}
+                        index={index}
                       />
                     ))
                   )}
@@ -397,7 +422,7 @@ export default function ProjectDetailPage() {
               {isOwner && (
                 <button
                   onClick={() => setShowCreateTask(true)}
-                  className="w-full py-2.5 px-3 text-left text-xs text-slate-500 hover:text-white hover:bg-dark-700 transition-colors flex items-center gap-1.5 border-t border-dark-400"
+                  className="w-full py-2.5 px-3 text-left text-xs text-slate-500 hover:text-white hover:bg-dark-700 transition-all duration-200 flex items-center gap-1.5 border-t border-dark-400"
                 >
                   <Plus className="w-3 h-3" /> New task
                 </button>
@@ -412,14 +437,17 @@ export default function ProjectDetailPage() {
               collisionDetection={closestCorners}
               onDragStart={handleDragStart}
               onDragEnd={handleDragEnd}
+              modifiers={[snapCenterToCursor]}
+              measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                {KANBAN_STATUSES.map((status) => {
+                {KANBAN_STATUSES.map((status, colIndex) => {
                   const colTasks = tasksByStatus[status.key] || [];
+                  const staggerClass = colIndex < 8 ? `stagger-${colIndex + 1}` : '';
                   return (
                     <DroppableColumn key={status.key} statusKey={status.key}>
                       {/* Column header — Notion colored pills */}
-                      <div className="px-3 pt-3 pb-2">
+                      <div className={`px-3 pt-3 pb-2 animate-fade-in-up ${staggerClass}`}>
                         <div className="flex items-center gap-2">
                           <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-md ${status.headerBg} ${status.headerText}`}>
                             {status.label}
@@ -444,7 +472,7 @@ export default function ProjectDetailPage() {
                         {isOwner && (
                           <button
                             onClick={() => setShowCreateTask(true)}
-                            className="w-full py-2 text-xs text-slate-500 hover:text-white hover:bg-dark-700 transition-colors flex items-center gap-1 px-2 rounded-lg"
+                            className="w-full py-2 text-xs text-slate-500 hover:text-white hover:bg-dark-700 transition-all duration-200 flex items-center gap-1 px-2 rounded-lg"
                           >
                             <Plus className="w-3 h-3" /> New task
                           </button>
@@ -457,7 +485,7 @@ export default function ProjectDetailPage() {
               {/* Drag ghost overlay */}
               <DragOverlay>
                 {activeTaskDrag && (
-                  <div className="bg-dark-700 border-2 border-primary-500 rounded-lg p-3 shadow-2xl opacity-95 rotate-1 max-w-xs">
+                  <div className="bg-dark-700 border-2 border-primary-500 rounded-lg p-3 shadow-notion-lg opacity-95 max-w-xs animate-scale-in pointer-events-none">
                     <p className="text-sm font-medium text-white">{activeTaskDrag.TaskName}</p>
                     <div className="flex items-center gap-2 mt-1.5">
                       <span className={`text-xs px-1.5 py-0.5 rounded border ${(PRIORITY_CONFIG[activeTaskDrag.Priority] || PRIORITY_CONFIG.Medium).color}`}>
@@ -473,16 +501,16 @@ export default function ProjectDetailPage() {
 
           {/* ── View: My Tasks (Table filtered) ── */}
           {taskView === 'myTasks' && (
-            <div className="bg-dark-800 border border-dark-400 rounded-xl overflow-hidden">
+            <div className="bg-dark-800 border border-dark-400 rounded-xl overflow-hidden animate-fade-in-up">
               {/* Filter bar */}
               <div className="flex items-center justify-between px-4 py-2.5 border-b border-dark-400 bg-dark-800">
-                <button className="text-xs text-slate-400 hover:text-white flex items-center gap-1.5 transition-colors">
+                <button className="text-xs text-slate-400 hover:text-white flex items-center gap-1.5 transition-colors duration-150">
                   <Filter className="w-3 h-3" /> Edit filters
                 </button>
                 {isOwner && (
                   <button
                     onClick={() => setShowCreateTask(true)}
-                    className="text-xs text-slate-400 hover:text-white flex items-center gap-1.5 transition-colors"
+                    className="text-xs text-slate-400 hover:text-white flex items-center gap-1.5 transition-colors duration-150"
                   >
                     <Plus className="w-3 h-3" /> New task
                   </button>
@@ -505,23 +533,26 @@ export default function ProjectDetailPage() {
                       </td>
                     </tr>
                   ) : (
-                    myTasks.map(t => (
-                      <tr
-                        key={t.TaskID}
-                        onClick={() => setSelectedTaskDetail(t)}
-                        className="border-b border-dark-500/50 hover:bg-dark-700/50 cursor-pointer transition-colors"
-                      >
-                        <td className="py-2.5 px-3 text-sm text-white">{t.TaskName}</td>
-                        <td className="py-2.5 px-3 text-xs text-slate-400">{t.AssignedUserDetails?.UserName || '—'}</td>
-                        <td className="py-2.5 px-3 text-xs text-slate-400">{formatDate(t.DueDate)}</td>
-                        <td className="py-2.5 px-3">
-                          <span className="inline-flex items-center gap-1.5 text-xs">
-                            <span className={`w-2 h-2 rounded-full ${TABLE_STATUS_DOT[t.Status] || 'bg-slate-400'}`} />
-                            <span className="text-slate-300">{TABLE_STATUS_LABEL[t.Status] || t.Status}</span>
-                          </span>
-                        </td>
-                      </tr>
-                    ))
+                    myTasks.map((t, index) => {
+                      const staggerClass = index < 8 ? `stagger-${index + 1}` : '';
+                      return (
+                        <tr
+                          key={t.TaskID}
+                          onClick={() => setSelectedTaskDetail(t)}
+                          className={`border-b border-dark-500/50 hover:bg-dark-700/50 cursor-pointer transition-all duration-200 ease-notion animate-fade-in ${staggerClass}`}
+                        >
+                          <td className="py-2.5 px-3 text-sm text-white">{t.TaskName}</td>
+                          <td className="py-2.5 px-3 text-xs text-slate-400">{t.AssignedUserDetails?.UserName || '—'}</td>
+                          <td className="py-2.5 px-3 text-xs text-slate-400">{formatDate(t.DueDate)}</td>
+                          <td className="py-2.5 px-3">
+                            <span className="inline-flex items-center gap-1.5 text-xs">
+                              <span className={`w-2 h-2 rounded-full ${TABLE_STATUS_DOT[t.Status] || 'bg-slate-400'}`} />
+                              <span className="text-slate-300">{TABLE_STATUS_LABEL[t.Status] || t.Status}</span>
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -532,12 +563,23 @@ export default function ProjectDetailPage() {
 
       {/* ─────────────────── MEMBERS TAB ─────────────────── */}
       {tab === 'members' && (
-        <MembersPanel projectId={id} isOwner={isOwner} ownerId={project.OwnerUserID} />
+        <div className="animate-fade-in">
+          <MembersPanel projectId={id} isOwner={isOwner} ownerId={project.OwnerUserID} />
+        </div>
       )}
 
       {/* ─────────────────── COMMENTS TAB ─────────────────── */}
       {tab === 'comments' && (
-        <CommentsSection projectId={id} />
+        <div className="animate-fade-in">
+          <CommentsSection projectId={id} />
+        </div>
+      )}
+
+      {/* ─────────────────── LOGS TAB ─────────────────── */}
+      {tab === 'logs' && (
+        <div className="animate-fade-in">
+          <ActivityLogTab projectId={id} />
+        </div>
       )}
 
       {/* ── Modals ─────────────────────────────────────────── */}

@@ -90,4 +90,9 @@ export const notificationAPI = {
     respond: (id, action) => api.post(`/notifications/${id}/respond`, { action }),
 };
 
+// ─── Activity Logs ────────────────────────────────────────────────────────────
+export const activityLogAPI = {
+    getByProject: (projectId, limit) => api.get(`/projects/${projectId}/activity-logs`, { params: { limit } }),
+};
+
 export default api;

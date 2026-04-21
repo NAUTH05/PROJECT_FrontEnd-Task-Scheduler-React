@@ -68,7 +68,7 @@ export default function CommentsSection({ projectId, taskId }) {
           <p className="text-center text-slate-500 py-8 text-sm">Chưa có bình luận nào. Hãy là người đầu tiên!</p>
         ) : (
           comments.map((c) => (
-            <div key={c.CommentID} className="flex gap-3 group">
+            <div key={c.CommentID} className="flex gap-3 group animate-fade-in-up">
               <Avatar name={c.UserDetails?.UserName} size="sm" />
               <div className="flex-1 bg-dark-700 rounded-xl px-4 py-3">
                 <div className="flex items-center justify-between gap-2">
@@ -78,7 +78,7 @@ export default function CommentsSection({ projectId, taskId }) {
                     {c.CreatedByUserID === user._id && (
                       <button
                         onClick={() => setDeleteTarget(c)}
-                        className="p-0.5 text-slate-600 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all"
+                        className="p-0.5 text-slate-600 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all duration-200"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

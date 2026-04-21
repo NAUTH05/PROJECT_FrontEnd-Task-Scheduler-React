@@ -1,10 +1,17 @@
-import { Crown, Search, Trash2, UserPlus, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { CheckCircle2, Clock, Crown, Search, Trash2, UserPlus, X, XCircle } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
+import { useSocket } from '../../context/SocketContext';
 import api, { memberAPI } from '../../services/api';
 import { formatDate } from '../../utils/helpers';
 import { Avatar, ConfirmDialog } from '../ui/Common';
 import { Modal } from '../ui/Modal';
+
+const INVITE_STATUS_CONFIG = {
+  pending:  { label: 'Pending',  icon: Clock,        color: 'text-yellow-300 bg-yellow-900/40 border-yellow-700' },
+  accepted: { label: 'Accepted', icon: CheckCircle2, color: 'text-emerald-300 bg-emerald-900/40 border-emerald-700' },
+  declined: { label: 'Declined', icon: XCircle,      color: 'text-red-300 bg-red-900/40 border-red-700' },
+};
 
 export default function MembersPanel({ projectId, isOwner, ownerId }) {
   const [members, setMembers] = useState([]);
@@ -20,16 +27,28 @@ export default function MembersPanel({ projectId, isOwner, ownerId }) {
   const [searching, setSearching] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const searchTimer = useRef(null);
+  const socket = useSocket();
 
-  const fetchMembers = async () => {
+  const fetchMembers = useCallback(async () => {
     try {
       const res = await memberAPI.getMembers(projectId);
       setMembers(res.data.members || []);
       setOwner(res.data.owner || null);
     } catch (_) {}
-  };
+  }, [projectId]);
 
-  useEffect(() => { fetchMembers(); }, [projectId]);
+  useEffect(() => { fetchMembers(); }, [fetchMembers]);
+
+  // ── Real-time: refresh when invite status changes ──
+  useEffect(() => {
+    if (!socket?.subscribe) return;
+    const unsub = socket.subscribe('invite_status_changed', (data) => {
+      if (data.projectId === projectId) {
+        fetchMembers(); // Refresh member list instantly
+      }
+    });
+    return unsub;
+  }, [socket, projectId, fetchMembers]);
 
   // Debounced search
   useEffect(() => {
@@ -115,33 +134,41 @@ export default function MembersPanel({ projectId, isOwner, ownerId }) {
       <div className="card divide-y divide-dark-400">
         {allMembers.length === 0 ? (
           <p className="text-center py-8 text-slate-500 text-sm">Chưa có thành viên</p>
-        ) : allMembers.map((m) => (
-          <div key={m.UserID} className="flex items-center gap-3 px-4 py-3">
-            <Avatar name={m.UserName} size="sm" />
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-medium text-white">{m.UserName}</span>
-                {m.isOwner && (
-                  <span className="flex items-center gap-1 text-xs text-yellow-400 bg-yellow-900/30 border border-yellow-800 px-1.5 py-0.5 rounded-full">
-                    <Crown className="w-3 h-3" /> Owner
-                  </span>
+        ) : allMembers.map((m) => {
+          const inviteCfg = !m.isOwner ? INVITE_STATUS_CONFIG[m.InviteStatus] : null;
+          const StatusIcon = inviteCfg?.icon;
+          return (
+          <div key={m.UserID} className={`flex items-center gap-3 px-4 py-3 animate-fade-in-up transition-all duration-200 hover:bg-dark-500/30`}>
+              <Avatar name={m.UserName} size="sm" />
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-sm font-medium text-white">{m.UserName}</span>
+                  {m.isOwner && (
+                    <span className="flex items-center gap-1 text-xs text-yellow-400 bg-yellow-900/30 border border-yellow-800 px-1.5 py-0.5 rounded-full">
+                      <Crown className="w-3 h-3" /> Owner
+                    </span>
+                  )}
+                  {/* ── Invite status badge ── */}
+                  {inviteCfg && (
+                    <span className={`flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full border ${inviteCfg.color}`}>
+                      {StatusIcon && <StatusIcon className="w-3 h-3" />}
+                      {inviteCfg.label}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500">{m.Email}</p>
+              </div>
+              <div className="flex items-center gap-3">
+                {m.JoinedAt && <span className="text-xs text-slate-500 hidden sm:block">{formatDate(m.JoinedAt)}</span>}
+                {isOwner && !m.isOwner && (
+                  <button onClick={() => setRemoveTarget(m)} className="p-1.5 text-slate-500 hover:text-red-400 hover:bg-red-900/20 rounded-lg transition-all duration-200 active:scale-90">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 )}
               </div>
-              <p className="text-xs text-slate-500">{m.Email}</p>
-              {m.UserID && (
-                <p className="text-xs text-slate-600 font-mono">ID: {m.UserID}</p>
-              )}
             </div>
-            <div className="flex items-center gap-3">
-              {m.JoinedAt && <span className="text-xs text-slate-500 hidden sm:block">{formatDate(m.JoinedAt)}</span>}
-              {isOwner && !m.isOwner && (
-                <button onClick={() => setRemoveTarget(m)} className="p-1.5 text-slate-500 hover:text-red-400 hover:bg-red-900/20 rounded-lg transition-colors">
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Add member modal */}
@@ -177,9 +204,8 @@ export default function MembersPanel({ projectId, isOwner, ownerId }) {
               )}
             </div>
 
-            {/* Search results dropdown */}
             {(searching || searchResults.length > 0) && !selectedUser && searchQuery.length >= 2 && (
-              <div className="mt-1 bg-dark-600 border border-dark-400 rounded-xl overflow-hidden shadow-lg">
+              <div className="mt-1 bg-dark-600 border border-dark-400 rounded-xl overflow-hidden shadow-lg animate-fade-in-down">
                 {searching ? (
                   <p className="text-xs text-slate-500 px-3 py-2.5">Đang tìm kiếm...</p>
                 ) : searchResults.length === 0 ? (
@@ -190,7 +216,7 @@ export default function MembersPanel({ projectId, isOwner, ownerId }) {
                       key={u.userId}
                       type="button"
                       onClick={() => handleSelectUser(u)}
-                      className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-dark-500 transition-colors text-left border-b border-dark-500 last:border-0"
+                      className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-dark-500 transition-all duration-200 text-left border-b border-dark-500 last:border-0"
                     >
                       <Avatar name={u.userName} size="sm" />
                       <div className="min-w-0">
@@ -203,7 +229,6 @@ export default function MembersPanel({ projectId, isOwner, ownerId }) {
               </div>
             )}
 
-            {/* Selected user indicator */}
             {selectedUser && (
               <div className="mt-2 flex items-center gap-2 bg-primary-900/30 border border-primary-700 rounded-lg px-3 py-2">
                 <Avatar name={selectedUser.userName} size="sm" />

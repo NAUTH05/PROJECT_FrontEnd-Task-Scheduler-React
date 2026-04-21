@@ -78,9 +78,9 @@ export default function ProjectsPage() {
   const memberCount = projects.filter(p => p._myRole !== 'owner').length;
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fade-in">
         <div>
           <h1 className="page-title">Dự án</h1>
           <p className="text-slate-400 text-sm">
@@ -93,7 +93,7 @@ export default function ProjectsPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
+      <div className="flex flex-col sm:flex-row gap-3 animate-fade-in-up stagger-1">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
           <input
@@ -139,62 +139,65 @@ export default function ProjectsPage() {
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {filtered.map((p) => (
-            <div key={p.ProjectID} className="card-hover p-5 group relative">
-              {/* Delete button — owner only */}
-              {p._myRole === 'owner' && (
-                <button
-                  onClick={(e) => { e.preventDefault(); setDeleteTarget(p); }}
-                  className="absolute top-3 right-3 p-1.5 rounded-lg text-slate-600 hover:text-red-400 hover:bg-red-900/30 opacity-0 group-hover:opacity-100 transition-all z-10"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              )}
+          {filtered.map((p, index) => {
+            const staggerClass = index < 8 ? `stagger-${index + 1}` : '';
+            return (
+              <div key={p.ProjectID} className={`card-hover p-5 group relative animate-fade-in-up ${staggerClass}`}>
+                {/* Delete button — owner only */}
+                {p._myRole === 'owner' && (
+                  <button
+                    onClick={(e) => { e.preventDefault(); setDeleteTarget(p); }}
+                    className="absolute top-3 right-3 p-1.5 rounded-lg text-slate-600 hover:text-red-400 hover:bg-red-900/30 opacity-0 group-hover:opacity-100 transition-all duration-200 z-10 active:scale-90"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
 
-              <Link to={`/projects/${p.ProjectID}`} className="block">
-                <div className="flex items-start gap-3 mb-3">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-700 to-cyan-700 flex items-center justify-center text-base font-bold text-white flex-shrink-0">
-                    {p.ProjectName?.[0]?.toUpperCase()}
-                  </div>
-                  <div className="flex-1 min-w-0 pt-0.5">
-                    <h3 className="font-semibold text-white truncate group-hover:text-primary-300 transition-colors">
-                      {p.ProjectName}
-                    </h3>
-                    <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                      <Badge status={p.Status} config={STATUS_CONFIG} />
-                      {p._myRole === 'owner' ? (
-                        <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-amber-900/40 text-amber-400 border border-amber-700/40">
-                          <Crown className="w-3 h-3" /> Owner
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-cyan-900/40 text-cyan-400 border border-cyan-700/40">
-                          <Users className="w-3 h-3" /> Thành viên
-                        </span>
-                      )}
+                <Link to={`/projects/${p.ProjectID}`} className="block">
+                  <div className="flex items-start gap-3 mb-3">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-700 to-cyan-700 flex items-center justify-center text-base font-bold text-white flex-shrink-0 transition-transform duration-200 group-hover:scale-110">
+                      {p.ProjectName?.[0]?.toUpperCase()}
+                    </div>
+                    <div className="flex-1 min-w-0 pt-0.5">
+                      <h3 className="font-semibold text-white truncate group-hover:text-primary-300 transition-colors duration-200">
+                        {p.ProjectName}
+                      </h3>
+                      <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                        <Badge status={p.Status} config={STATUS_CONFIG} />
+                        {p._myRole === 'owner' ? (
+                          <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-amber-900/40 text-amber-400 border border-amber-700/40">
+                            <Crown className="w-3 h-3" /> Owner
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-cyan-900/40 text-cyan-400 border border-cyan-700/40">
+                            <Users className="w-3 h-3" /> Thành viên
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <p className="text-sm text-slate-400 line-clamp-2 mb-4">{p.ProjectDescription}</p>
+                  <p className="text-sm text-slate-400 line-clamp-2 mb-4">{p.ProjectDescription}</p>
 
-                <div className="flex items-center gap-3 text-xs text-slate-500">
-                  <span className="flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5" />
-                    {formatDate(p.StartDate)}
-                  </span>
-                  {p.EndDate && (
-                    <>
-                      <span className="text-slate-600">→</span>
-                      <span>{formatDate(p.EndDate)}</span>
-                    </>
-                  )}
-                  {p.OwnerName && p._myRole !== 'owner' && (
-                    <span className="ml-auto text-slate-600 truncate">bởi {p.OwnerName}</span>
-                  )}
-                </div>
-              </Link>
-            </div>
-          ))}
+                  <div className="flex items-center gap-3 text-xs text-slate-500">
+                    <span className="flex items-center gap-1">
+                      <Calendar className="w-3.5 h-3.5" />
+                      {formatDate(p.StartDate)}
+                    </span>
+                    {p.EndDate && (
+                      <>
+                        <span className="text-slate-600">→</span>
+                        <span>{formatDate(p.EndDate)}</span>
+                      </>
+                    )}
+                    {p.OwnerName && p._myRole !== 'owner' && (
+                      <span className="ml-auto text-slate-600 truncate">bởi {p.OwnerName}</span>
+                    )}
+                  </div>
+                </Link>
+              </div>
+            );
+          })}
         </div>
       )}
 

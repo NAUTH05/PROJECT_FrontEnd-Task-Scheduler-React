@@ -50,9 +50,9 @@ export default function TasksPage() {
   if (loading) return <LoadingPage />;
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fade-in">
         <div>
           <h1 className="page-title">Công việc</h1>
           <p className="text-slate-400 text-sm">{filtered.length} task{filtered.length !== 1 ? 's' : ''}</p>
@@ -60,7 +60,7 @@ export default function TasksPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-3 animate-fade-in-up stagger-1">
         <div className="relative flex-1 min-w-48">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
           <input type="text" className="input-field pl-10" placeholder="Tìm kiếm task..." value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -83,7 +83,7 @@ export default function TasksPage() {
       {filtered.length === 0 ? (
         <EmptyState icon={CheckSquare} title="Không có task nào" description="Thử thay đổi bộ lọc hoặc tạo task trong dự án" />
       ) : (
-        <div className="card overflow-hidden">
+        <div className="card overflow-hidden animate-fade-in-up stagger-2">
           <table className="w-full">
             <thead>
               <tr className="border-b border-dark-400 bg-dark-700/50">
@@ -95,19 +95,20 @@ export default function TasksPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-dark-500">
-              {filtered.map((t) => {
+              {filtered.map((t, index) => {
                 const proj = projects.find(p => p.ProjectID === t.ProjectID);
+                const staggerClass = index < 8 ? `stagger-${index + 1}` : '';
                 return (
-                  <tr key={t.TaskID} className="hover:bg-dark-500/50 transition-colors">
+                  <tr key={t.TaskID} className={`hover:bg-dark-500/50 transition-all duration-200 ease-notion animate-fade-in ${staggerClass}`}>
                     <td className="px-4 py-3">
-                      <Link to={`/projects/${t.ProjectID}`} className="text-sm font-medium text-white hover:text-primary-300 transition-colors">
+                      <Link to={`/projects/${t.ProjectID}`} className="text-sm font-medium text-white hover:text-primary-300 transition-colors duration-150">
                         {t.TaskName}
                       </Link>
                       <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">{t.TaskDescription}</p>
                     </td>
                     <td className="px-4 py-3 hidden md:table-cell">
                       {proj && (
-                        <Link to={`/projects/${t.ProjectID}`} className="text-sm text-slate-400 hover:text-primary-300">
+                        <Link to={`/projects/${t.ProjectID}`} className="text-sm text-slate-400 hover:text-primary-300 transition-colors duration-150">
                           {proj.ProjectName}
                         </Link>
                       )}

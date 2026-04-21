@@ -12,6 +12,7 @@
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
   }
 
   body {
@@ -35,6 +36,16 @@
   ::-webkit-scrollbar-thumb:hover {
     background: #00bfff;
   }
+
+  /* Respect reduced motion preferences */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 @layer components {
@@ -42,33 +53,38 @@
     @apply bg-gradient-to-r from-primary-600 to-cyan-600 text-white px-4 py-2 rounded-lg font-medium
            hover:from-primary-500 hover:to-cyan-500 transition-all duration-200 shadow-glow
            focus:outline-none focus:ring-2 focus:ring-primary-400 focus:ring-offset-2 focus:ring-offset-dark-800
-           disabled:opacity-50 disabled:cursor-not-allowed;
+           disabled:opacity-50 disabled:cursor-not-allowed
+           active:scale-[0.97] hover:-translate-y-[1px] hover:shadow-glow-lg;
   }
 
   .btn-secondary {
     @apply bg-dark-500 border border-primary-700 text-primary-300 px-4 py-2 rounded-lg font-medium
            hover:bg-dark-400 hover:border-primary-500 transition-all duration-200
-           focus:outline-none focus:ring-2 focus:ring-primary-400 focus:ring-offset-2 focus:ring-offset-dark-800;
+           focus:outline-none focus:ring-2 focus:ring-primary-400 focus:ring-offset-2 focus:ring-offset-dark-800
+           active:scale-[0.97];
   }
 
   .btn-danger {
     @apply bg-red-900/40 border border-red-700 text-red-400 px-4 py-2 rounded-lg font-medium
            hover:bg-red-800/50 hover:border-red-500 transition-all duration-200
-           focus:outline-none focus:ring-2 focus:ring-red-400;
+           focus:outline-none focus:ring-2 focus:ring-red-400
+           active:scale-[0.97];
   }
 
   .card {
-    @apply bg-dark-600 border border-dark-400 rounded-xl shadow-card;
+    @apply bg-dark-600 border border-dark-400 rounded-xl shadow-card
+           transition-all duration-250 ease-notion;
   }
 
   .card-hover {
-    @apply card hover:border-primary-700 hover:shadow-glow transition-all duration-200 cursor-pointer;
+    @apply card hover:border-primary-700/70 hover:shadow-card-hover hover:-translate-y-[2px]
+           transition-all duration-250 ease-notion cursor-pointer;
   }
 
   .input-field {
     @apply w-full bg-dark-700 border border-dark-400 rounded-lg px-4 py-2.5 text-slate-200 placeholder-slate-500
            focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent
-           transition-all duration-200;
+           transition-all duration-200 ease-notion;
   }
 
   .label {
@@ -76,7 +92,8 @@
   }
 
   .badge-status {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+           transition-all duration-150;
   }
 
   .page-title {
@@ -85,6 +102,24 @@
 
   .section-title {
     @apply text-lg font-semibold text-slate-200;
+  }
+
+  /* Notion-style backdrop for modals/panels */
+  .backdrop-notion {
+    @apply fixed inset-0 bg-black/60 backdrop-blur-[2px];
+    animation: fadeIn 0.15s cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+
+  /* Notion-style modal container */
+  .modal-notion {
+    animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    transform-origin: center center;
+  }
+
+  /* Dropdown animation (from top) */
+  .dropdown-notion {
+    animation: fadeInDown 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    transform-origin: top right;
   }
 }
 
@@ -95,5 +130,70 @@
 
   .bg-glass {
     @apply backdrop-blur-sm bg-white/5;
+  }
+
+  /* Staggered animation delays — use on children */
+  .stagger-1 { animation-delay: 0.04s; animation-fill-mode: both; }
+  .stagger-2 { animation-delay: 0.08s; animation-fill-mode: both; }
+  .stagger-3 { animation-delay: 0.12s; animation-fill-mode: both; }
+  .stagger-4 { animation-delay: 0.16s; animation-fill-mode: both; }
+  .stagger-5 { animation-delay: 0.20s; animation-fill-mode: both; }
+  .stagger-6 { animation-delay: 0.24s; animation-fill-mode: both; }
+  .stagger-7 { animation-delay: 0.28s; animation-fill-mode: both; }
+  .stagger-8 { animation-delay: 0.32s; animation-fill-mode: both; }
+
+  /* Shimmer loading effect */
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      rgba(255,255,255,0) 0%,
+      rgba(255,255,255,0.03) 50%,
+      rgba(255,255,255,0) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.8s ease-in-out infinite;
+  }
+
+  /* Page transition wrapper */
+  .page-enter {
+    animation: fadeInUp 0.3s cubic-bezier(0.25, 0.1, 0.25, 1) both;
+  }
+
+  /* Notion-style nav indicator */
+  .nav-active-indicator {
+    position: relative;
+  }
+  .nav-active-indicator::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 60%;
+    border-radius: 0 2px 2px 0;
+    background: linear-gradient(to bottom, #0099cc, #00d4d4);
+    animation: fadeIn 0.2s cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+
+  /* Hover lift for interactive elements */
+  .hover-lift {
+    @apply transition-all duration-200 ease-notion;
+  }
+  .hover-lift:hover {
+    @apply -translate-y-[1px];
+  }
+
+  /* Subtle scale on hover */
+  .hover-scale {
+    @apply transition-transform duration-150 ease-notion;
+  }
+  .hover-scale:hover {
+    @apply scale-[1.02];
+  }
+
+  /* Active press effect */
+  .active-press:active {
+    @apply scale-[0.97];
   }
 }

@@ -148,8 +148,8 @@ export default function TaskDetailModal({ taskId, projectId, isOwner, onClose, o
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-xl bg-dark-700 border border-dark-400/80 rounded-2xl shadow-2xl flex flex-col max-h-[88vh] animate-slide-up">
+      <div className="backdrop-notion" onClick={onClose} />
+      <div className="relative w-full max-w-xl bg-dark-700 border border-dark-400/80 rounded-2xl shadow-notion-lg flex flex-col max-h-[88vh] modal-notion">
 
         {/* Header */}
         <div className="flex items-start gap-3 px-5 py-4 border-b border-dark-400/60 flex-shrink-0">
@@ -162,7 +162,7 @@ export default function TaskDetailModal({ taskId, projectId, isOwner, onClose, o
           )}
           <div className="flex-1 min-w-0">
             {loading ? (
-              <div className="h-5 w-48 bg-dark-500 rounded animate-pulse" />
+              <div className="h-5 w-48 bg-dark-500 rounded animate-pulse shimmer" />
             ) : (
               <h3 className="font-semibold text-white text-base leading-snug">{task?.TaskName}</h3>
             )}
@@ -178,13 +178,13 @@ export default function TaskDetailModal({ taskId, projectId, isOwner, onClose, o
               </div>
             )}
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-dark-500 transition-colors flex-shrink-0 mt-0.5">
+          <button onClick={onClose} className="p-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-dark-500 transition-all duration-150 flex-shrink-0 mt-0.5 active:scale-90">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-16">
+          <div className="flex items-center justify-center py-16 animate-fade-in">
             <Spinner size="md" />
           </div>
         ) : !task ? (
@@ -198,7 +198,7 @@ export default function TaskDetailModal({ taskId, projectId, isOwner, onClose, o
             <div className="flex border-b border-dark-400/60 flex-shrink-0 px-5 gap-5">
               <button
                 onClick={() => setActiveTab('detail')}
-                className={`py-2.5 text-sm font-medium border-b-2 transition-all ${
+                className={`py-2.5 text-sm font-medium border-b-2 transition-all duration-200 ease-notion ${
                   activeTab === 'detail'
                     ? 'border-primary-400 text-primary-300'
                     : 'border-transparent text-slate-500 hover:text-slate-300'
@@ -208,7 +208,7 @@ export default function TaskDetailModal({ taskId, projectId, isOwner, onClose, o
               </button>
               <button
                 onClick={() => setActiveTab('comments')}
-                className={`py-2.5 text-sm font-medium border-b-2 transition-all flex items-center gap-1.5 ${
+                className={`py-2.5 text-sm font-medium border-b-2 transition-all duration-200 ease-notion flex items-center gap-1.5 ${
                   activeTab === 'comments'
                     ? 'border-primary-400 text-primary-300'
                     : 'border-transparent text-slate-500 hover:text-slate-300'
@@ -225,7 +225,7 @@ export default function TaskDetailModal({ taskId, projectId, isOwner, onClose, o
             <div className="flex-1 overflow-y-auto min-h-0">
 
               {activeTab === 'detail' && (
-                <div className="px-5 py-4 space-y-5">
+                <div className="px-5 py-4 space-y-5 animate-fade-in">
                   {task.TaskDescription && (
                     <div>
                       <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-2">Mô tả</p>
@@ -243,10 +243,10 @@ export default function TaskDetailModal({ taskId, projectId, isOwner, onClose, o
                             key={s}
                             disabled={updatingStatus}
                             onClick={() => !isActive && handleStatusChange(s)}
-                            className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border transition-all disabled:opacity-60
+                            className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border transition-all duration-200 ease-notion disabled:opacity-60
                               ${isActive
                                 ? `${cfg.color} cursor-default font-semibold`
-                                : 'bg-dark-600 border-dark-500 text-slate-400 hover:border-slate-500 hover:text-slate-200 cursor-pointer'
+                                : 'bg-dark-600 border-dark-500 text-slate-400 hover:border-slate-500 hover:text-slate-200 cursor-pointer hover:scale-[1.02] active:scale-95'
                               }`}
                           >
                             {isActive && <CheckCircle2 className="w-3 h-3" />}
@@ -311,7 +311,7 @@ export default function TaskDetailModal({ taskId, projectId, isOwner, onClose, o
               )}
 
               {activeTab === 'comments' && (
-                <div className="flex flex-col h-full">
+                <div className="flex flex-col h-full animate-fade-in">
                   {commentsForbidden ? (
                     <div className="flex items-center justify-center py-12 text-slate-600 text-sm">
                       Bạn không có quyền xem bình luận của task này.
@@ -325,7 +325,7 @@ export default function TaskDetailModal({ taskId, projectId, isOwner, onClose, o
                             <p className="text-sm">Chưa có bình luận nào</p>
                           </div>
                         ) : comments.map(c => (
-                          <div key={c.CommentID} className="flex gap-2.5 group">
+                          <div key={c.CommentID} className="flex gap-2.5 group animate-fade-in-up">
                             <Avatar name={c.UserDetails?.UserName} size="sm" />
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 mb-1">
@@ -334,7 +334,7 @@ export default function TaskDetailModal({ taskId, projectId, isOwner, onClose, o
                                 {c.CreatedByUserID === user?._id && (
                                   <button
                                     onClick={() => handleDeleteComment(c.CommentID)}
-                                    className="ml-auto text-xs text-slate-700 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all"
+                                    className="ml-auto text-xs text-slate-700 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all duration-200"
                                   >
                                     Xóa
                                   </button>
