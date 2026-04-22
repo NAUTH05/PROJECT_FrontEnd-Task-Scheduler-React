@@ -1,4 +1,4 @@
-import {
+﻿import {
   Calendar,
   CheckCircle2,
   Clock,
@@ -9,6 +9,7 @@ import {
   X
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 import { commentAPI, memberAPI, taskAPI } from '../../services/api';
@@ -146,9 +147,9 @@ export default function TaskDetailModal({ taskId, projectId, isOwner, onClose, o
   const priorCfg = task ? (PRIORITY_CONFIG[task.Priority] || PRIORITY_CONFIG.Medium) : null;
   const statusCfg = task ? (STATUS_CONFIG[task.Status] || {}) : null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="backdrop-notion" onClick={onClose} />
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] animate-fade-in" onClick={onClose} />
       <div className="relative w-full max-w-xl bg-dark-700 border border-dark-400/80 rounded-2xl shadow-notion-lg flex flex-col max-h-[88vh] modal-notion">
 
         {/* Header */}
@@ -372,6 +373,7 @@ export default function TaskDetailModal({ taskId, projectId, isOwner, onClose, o
           </>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
